@@ -93,7 +93,7 @@ First registered user inherits any pre-auth demo runs.
 | POST | `/run` | Start a research run (CSV + question) |
 | GET | `/status/{run_id}` | Current run status |
 | GET | `/artifact/{artifact_id}` | Fetch a JSON artifact |
-| GET | `/report/{run_id}` | Final verified report |
+| GET | `/report/{run_id}` | Final verified report (includes `background_section`, `confirmatory_section`, `exploratory_section`) |
 | WS | `wss:///ws/{run_id}` | Live stream of node events |
 
 ## Model Lineup (2 API keys)
@@ -109,6 +109,20 @@ First registered user inherits any pre-auth demo runs.
 | Report | gemini-helium | Google AI Studio |
 
 Failover: Groq 429 → Gemini; Gemini 429 → Groq.
+
+## Report Structure
+
+Each final report (`GET /report/{run_id}`) includes:
+
+| Section | Description |
+|---------|-------------|
+| **Background** | Context for the research question — text-only mode, PDF document mode, or confirmatory stats mode (variables, n, epistemic tier) |
+| **Confirmatory Findings** | Statistical result (OLS coefficient, BH-FDR adjusted p, null result) or literature synthesis |
+| **Exploratory Findings** | Covariate screening and exploratory notes |
+| **Source Audit** | Uploaded PDF claims vs external literature agreements/contradictions |
+| **Limitations** | Recorded limitations and caveats |
+| **Citations** | Artifact IDs and metric keys referenced |
+
 
 ## Epistemic Safeguards
 
