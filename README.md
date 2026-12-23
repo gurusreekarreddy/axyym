@@ -1,24 +1,55 @@
 # AXYYM — Agentic AI-Powered Scientific Research Platform
 
-FastAPI + LangGraph backend (7 agents) and Next.js frontend. Register, attach a CSV/PDF (optional), and ask a research question — get a structured report (Background → Confirmatory/Exploratory Findings → Source Audit → Limitations → Citations).
+A 7-agent research engine that turns a question (+ optional CSV/PDF) into a structured, audited report — with deterministic statistics and **no LLM-generated math**.
+**Live demo:** https://gurusreekarreddy-axyym.pages.dev · **API:** https://axyym-demo.duckdns.org/docs
 
-## 🔗 Live Demo
+<!-- TODO: add screenshot of live report view -->
 
-- **App:** https://gurusreekarreddy-axyym.pages.dev
-- **Backend API:** https://axyym-demo.duckdns.org (`/health`, `/docs`)
+## Why AXYYM? Epistemic Safeguards
 
-## Stack & Deployment Platforms
+| Failure mode | AXYYM safeguard | Where in code |
+|---|---|---|
+| Hallucinated math | All regressions, p-values, and CIs execute deterministically in Python (`run_ols`, statsmodels); computed artifacts tagged `verified_by_python=True` | `backend/app/sandbox.py`, `agents.py` (Experiment) |
+| p-hacking / HARKing | Hypothesis spec is hash-locked (`test_spec_hash`) before execution; if the spec changes, registration downgrades `CONFIRMATORY → EXPLORATORY` | `auditor.py`, `agents.py` (Hypothesis/Experiment) |
+| Multiple-testing inflation | Every test is appended to `test_ledger`; Benjamini–Hochberg FDR + Bonferroni adjustments computed across all tests in the run | `agents.py` (Experiment), `auditor.py` |
+| Overstated causality | Causal-verb gate: Tier 1/2 (associational) evidence cannot use causal verbs in report text | `auditor.py` (`check_causal_verb`) |
+| Forced positive narrative | Explicit `NULL_RESULT_CONFIRMED` terminal state — a clean null result ends the pipeline instead of forcing a positive story; append-only versioned artifacts (`artifact_id`, `revision_of`) keep the full audit trail | `graph.py`, `db.py` (`save_artifact`) |
+
+## 7-Agent Architecture
+
+`Research Lead → Literature ∥ Data → Hypothesis → Experiment → Critic [PASS / REVISE, max 2 retries] → Report`
+
+| Agent | Role |
+|---|---|
+| Research Lead | Scopes the question: sub-questions, keywords, candidate variables |
+| Literature | Retrieves external papers for context and cross-verification |
+| Data | Parses CSV/PDF, inspects schema, computes descriptive stats |
+| Hypothesis | Formulates testable hypotheses and locks the test specification |
+| Experiment | Runs deterministic OLS + confounder checks in the sandbox |
+| Critic | Adversarially audits methodology, entailment, and null results |
+| Report | Synthesizes the structured, badged final report |
+
+## Try It in 60 Seconds
+
+1. Open the [live demo](https://gurusreekarreddy-axyym.pages.dev) and register an account.
+2. Attach [`examples/sample_data.csv`](examples/sample_data.csv) (30 synthetic rows, no PII).
+3. Ask: **"Does study_hours predict exam_score after controlling for sleep_hours?"**
+4. Watch the 7 agents run live (WebSocket), then read the Confirmatory/Exploratory report.
+
+## Stack & Deployment
 
 | Layer | Technology / Platform |
 |---|---|
-| Frontend | Next.js → **Cloudflare Pages** (static export) |
-| Backend | FastAPI + LangGraph (7 agents) → **AWS EC2** (Docker behind Caddy, HTTPS) |
-| Database | SQLite on EC2 (Supabase PostgreSQL schema included: `backend/app/schema.postgres.sql`) |
-| Stats | pandas + SciPy + statsmodels (deterministic, no LLM math) |
-| LLM | Google AI Studio (Gemini) + Groq, with failover |
-| Transport | HTTPS + WebSocket (`wss://`) |
+| Frontend | Next.js 14 → **Cloudflare Pages** (static export, `frontend/out`) |
+| Backend | FastAPI + LangGraph → **AWS EC2** (Docker behind Caddy, automatic HTTPS) |
+| Domain | DuckDNS (`axyym-demo.duckdns.org`) → EC2 Elastic IP |
+| Database | SQLite (WAL) live on EC2; Supabase PostgreSQL schema ready (`backend/app/schema.postgres.sql`) |
+| LLM | Google AI Studio (Gemini) + Groq, with failover on rate limits |
+| Transport | HTTPS + WebSocket (`wss://`, live agent events) |
 
-## Run Locally
+## Run Locally & API Reference
+
+Requires **Python 3.11+** and **Node 20+**.
 
 ```bash
 git clone https://github.com/gurusreekarreddy/axyym.git
@@ -40,9 +71,7 @@ npm install
 npm run dev
 ```
 
-App: `http://localhost:3000`
-
-## API Endpoints
+App: `http://localhost:3000` — API docs: `http://localhost:8000/docs`
 
 | Method | Endpoint | Description |
 |---|---|---|
@@ -54,17 +83,25 @@ App: `http://localhost:3000`
 | GET | `/artifact/{artifact_id}` | Fetch an artifact |
 | WS | `/ws/{run_id}` | Live agent events |
 
-## Deployment
+**Guardrails:** never commit `.env`, `frontend/.env.local`, `node_modules/`, `.next/`, `*.db`, or access keys · run uvicorn with a **single worker** (SQLite + WebSockets) · after backend edits, verify `curl http://127.0.0.1:8000/health` returns `{"status":"ok"}`.
 
-- **Frontend — Cloudflare Pages:** static-export build, then `npx wrangler pages deploy out`. Build env vars: `NEXT_STATIC_EXPORT=true`, `NEXT_PUBLIC_API_URL=https://axyym-demo.duckdns.org`, `NEXT_PUBLIC_WS_URL=wss://axyym-demo.duckdns.org`.
-- **Backend — AWS EC2:** Docker from `docker/Dockerfile` behind Caddy (automatic HTTPS for a DuckDNS domain). Set env vars: `GEMINI_API_KEY`, `GROQ_API_KEY`, `DATABASE_URL`, `CORS_ORIGINS=https://gurusreekarreddy-axyym.pages.dev`.
+## Repo Structure
 
-## Guardrails
+```text
+axyym/
+├── backend/app/            # FastAPI routes, LangGraph pipeline, sandbox, auditor, db
+├── frontend/               # Next.js 14 UI (Cloudflare Pages static export)
+├── examples/sample_data.csv
+├── docker/                 # Backend & frontend Dockerfiles
+├── cloudbuild.frontend.yaml
+└── .env.example
+```
 
-- Never commit `.env`, `frontend/.env.local`, `node_modules/`, `.next/`, `*.db`, or access keys.
-- Run uvicorn with a **single worker** (SQLite + WebSockets).
-- After backend edits, verify `curl http://127.0.0.1:8000/health` returns `{"status":"ok"}`.
+## Current Limitations & Roadmap
+
+- **Live today:** single-worker `uvicorn` (SQLite + WebSocket state), SQLite database and uploads on the EC2 instance disk.
+- **Planned:** Supabase PostgreSQL migration (schema ready), object storage for uploads (S3 / Supabase Storage), multi-worker scaling with Redis pub/sub for WebSocket fan-out.
 
 ## License
 
-MIT
+[MIT](https://opensource.org/licenses/MIT)
