@@ -1,96 +1,69 @@
 # AXYYM — Agentic AI-Powered Scientific Research Platform
 
-Full-stack MVP: FastAPI + LangGraph backend, Next.js frontend (chat UI, datasets drawer, DB login, PetCompanion).
+FastAPI + LangGraph backend (7 agents) and Next.js frontend. Register, attach a CSV/PDF (optional), and ask a research question — get a structured report (Background → Confirmatory/Exploratory Findings → Source Audit → Limitations → Citations).
 
-## Stack
+## 🔗 Live Demo
 
-| Layer | Technology |
-|-------|-----------|
-| API | FastAPI |
-| Orchestration | LangGraph (7 agents) |
-| Database | SQLite (WAL mode) |
-| Stats | pandas + SciPy + statsmodels |
-| LLM | Google AI Studio (Gemini) + Groq |
-| Transport | WebSocket + HTTP |
-| Deployment | Docker + Docker Compose |
+- **App:** https://gurusreekarreddy-axyym.pages.dev
+- **Backend API:** https://axyym-demo.duckdns.org (`/health`, `/docs`)
 
-## Quick Start
+## Stack & Deployment Platforms
 
-### 1. Clone and configure
+| Layer | Technology / Platform |
+|---|---|
+| Frontend | Next.js → **Cloudflare Pages** (static export) |
+| Backend | FastAPI + LangGraph (7 agents) → **AWS EC2** (Docker behind Caddy, HTTPS) |
+| Database | SQLite on EC2 (Supabase PostgreSQL schema included: `backend/app/schema.postgres.sql`) |
+| Stats | pandas + SciPy + statsmodels (deterministic, no LLM math) |
+| LLM | Google AI Studio (Gemini) + Groq, with failover |
+| Transport | HTTPS + WebSocket (`wss://`) |
+
+## Run Locally
+
 ```bash
-git clone <your-repo-url>
+git clone https://github.com/gurusreekarreddy/axyym.git
 cd axyym
-cp .env.example .env
-# Add your GEMINI_API_KEY and GROQ_API_KEY to .env
+cp .env.example .env   # add GEMINI_API_KEY and GROQ_API_KEY
 ```
 
-### 2. Run with Docker (recommended)
-```bash
-docker compose up --build
-```
-Backend: `http://localhost:8000` — API docs: `http://localhost:8000/docs`
-
-### 3. Run locally (without Docker)
 **Backend:**
 ```bash
 cd backend
 pip install -r requirements.txt
 uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
-**Frontend** (second terminal, Node 18+):
+
+**Frontend** (second terminal):
 ```bash
 cd frontend
 npm install
 npm run dev
 ```
-App: `http://localhost:3000` — register an account, attach a CSV, send a research question.
+
+App: `http://localhost:3000`
 
 ## API Endpoints
 
 | Method | Endpoint | Description |
-|--------|----------|-------------|
-| POST | `/auth/register` | Register a user |
-| POST | `/auth/login` | Log in |
-| POST | `/run` | Start a research run (CSV + question) |
-| GET | `/status/{run_id}` | Current run status |
-| GET | `/artifact/{artifact_id}` | Fetch a JSON artifact |
-| GET | `/report/{run_id}` | Final verified report |
-| WS | `/ws/{run_id}` | Live stream of node events |
-
-## Report Structure
-
-Each final report includes:
-
-| Section | Description |
-|---------|-------------|
-| **Background** | Context for the research question — text-only mode, PDF document mode, or confirmatory stats mode |
-| **Confirmatory Findings** | Statistical result (OLS coefficient, BH-FDR adjusted p, null result) or literature synthesis |
-| **Exploratory Findings** | Covariate screening and exploratory notes |
-| **Source Audit** | Uploaded PDF claims vs external literature |
-| **Limitations** | Recorded limitations and caveats |
-| **Citations** | Artifact IDs and metric keys referenced |
-
-## Guardrails
-
-- Never commit `.env`, `frontend/.env.local`, `.venv/`, `node_modules/`, `.next/`, or `*.db`
-- Run uvicorn with a single worker (SQLite + WebSockets)
-- Export `NEXT_PUBLIC_API_URL` and `NEXT_PUBLIC_WS_URL` before `npm run build`
-- Verify `curl http://127.0.0.1:8000/health` returns 200 after backend edits
+|---|---|---|
+| GET | `/health` | Health check |
+| GET | `/welcome` | AI welcome message for the logged-in user |
+| POST | `/auth/register` · `/auth/login` | Accounts |
+| POST | `/run` | Start a research run (CSV/PDF + question) |
+| GET | `/status/{run_id}` · `/report/{run_id}` | Run status · final report |
+| GET | `/artifact/{artifact_id}` | Fetch an artifact |
+| WS | `/ws/{run_id}` | Live agent events |
 
 ## Deployment
 
-### Docker Compose (local or server)
-```bash
-cp .env.example .env
-# Add your GEMINI_API_KEY and GROQ_API_KEY to .env
-docker compose up --build
-```
-Backend: `http://localhost:8000` | Frontend: `http://localhost:3000`
+- **Frontend — Cloudflare Pages:** static-export build, then `npx wrangler pages deploy out`. Build env vars: `NEXT_STATIC_EXPORT=true`, `NEXT_PUBLIC_API_URL=https://axyym-demo.duckdns.org`, `NEXT_PUBLIC_WS_URL=wss://axyym-demo.duckdns.org`.
+- **Backend — AWS EC2:** Docker from `docker/Dockerfile` behind Caddy (automatic HTTPS for a DuckDNS domain). Set env vars: `GEMINI_API_KEY`, `GROQ_API_KEY`, `DATABASE_URL`, `CORS_ORIGINS=https://gurusreekarreddy-axyym.pages.dev`.
 
-### Cloud platforms
-- **Backend:** Render, Railway, Fly.io — connect this repo, set env vars from `.env.example`
-- **Frontend:** Vercel — connect the repo, set `NEXT_PUBLIC_API_URL` and `NEXT_PUBLIC_WS_URL`
-- **Database:** SQLite file persists in `backend/artifacts/axyym.db` (use a mounted volume on cloud)
+## Guardrails
+
+- Never commit `.env`, `frontend/.env.local`, `node_modules/`, `.next/`, `*.db`, or access keys.
+- Run uvicorn with a **single worker** (SQLite + WebSockets).
+- After backend edits, verify `curl http://127.0.0.1:8000/health` returns `{"status":"ok"}`.
 
 ## License
 
