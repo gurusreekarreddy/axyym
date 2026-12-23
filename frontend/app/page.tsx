@@ -140,6 +140,7 @@ export default function Home() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [petMood, setPetMood] = useState<PetMood>("idle");
   const [petBubble, setPetBubble] = useState<string | null>(null);
+  const [welcomeMessage, setWelcomeMessage] = useState<string | null>(null);
 
   const wsRef = useRef<WebSocket | null>(null);
   const reconnectTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -233,6 +234,23 @@ export default function Home() {
   useEffect(() => {
     if (booted && token) void loadRuns();
   }, [booted, token, loadRuns]);
+
+  /* ---------- welcome message from AI ---------- */
+  useEffect(() => {
+    if (!booted || !token || messages.length !== 0) return;
+    (async () => {
+      try {
+        const data = await apiJson<any>("/welcome", {
+          onUnauthorized: handleUnauthorized,
+        });
+        if (data && data.message) {
+          setWelcomeMessage(data.message);
+        }
+      } catch {
+        /* welcome is optional; silent failure is fine */
+      }
+    })();
+  }, [booted, token, messages.length, handleUnauthorized]);
 
   const showPetBubble = useCallback((text: string, mood: PetMood) => {
     setPetMood(mood);
@@ -924,11 +942,18 @@ export default function Home() {
 
         <div className="messages">
           {messages.length === 0 ? (
-            <div className="empty-state">
-              Start a research run — type your question and press send.
-              <br />
-              CSV is optional: attach one for statistical tests, or go text-only for literature synthesis.
-            </div>
+            welcomeMessage ? (
+              <div key="welcome" className="bubble bubble--phebi surface-card">
+                <div className="card-head">Phebi</div>
+                <div className="card-body">{welcomeMessage}</div>
+              </div>
+            ) : (
+              <div className="empty-state">
+                Start a research run — type your question and press send.
+                <br />
+                CSV is optional: attach one for statistical tests, or go text-only for literature synthesis.
+              </div>
+            )
           ) : (
             messages.map((m) => {
               if (m.kind === "user") {

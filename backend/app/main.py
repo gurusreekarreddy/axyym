@@ -686,6 +686,43 @@ async def login(payload: LoginRequest):
     )
 
 
+@app.get("/welcome")
+async def welcome(current_user: Dict[str, Any] = Depends(get_current_user)):
+    """AI-generated welcome message addressed to the logged-in user."""
+    import random
+
+    name = current_user.get("name") or current_user.get("email") or "Researcher"
+    try:
+        llm = model_mod.get_phebi_llm()
+        prompt = (
+            f"Write a short, friendly, one-sentence welcome message for a user named {name} "
+            f"who is starting a scientific research session on AXYYM. "
+            f"Mention their name and encourage them to ask a research question. "
+            f"Keep it under 30 words. No markdown, just plain text."
+        )
+        response = await asyncio.wait_for(
+            asyncio.to_thread(llm.invoke, prompt), timeout=15
+        )
+        content = getattr(response, "content", response)
+        if isinstance(content, list):
+            content = "".join(
+                b.get("text", "") if isinstance(b, dict) else str(b) for b in content
+            )
+        message = str(content).strip()[:200]
+        if not message:
+            raise ValueError("empty response")
+        return {"message": message, "name": name}
+    except Exception:
+        fallbacks = [
+            f"Welcome back, {name}! Ready to explore some data?",
+            f"Hello {name}! What research question shall we tackle today?",
+            f"Hi {name}! Your next discovery is waiting — ask away.",
+            f"Welcome, {name}! Let's turn questions into insights.",
+            f"Greetings {name}! What shall we investigate together?",
+        ]
+        return {"message": random.choice(fallbacks), "name": name}
+
+
 @app.post("/run", response_model=RunResponse)
 async def start_run(
     research_question: str = Form(...),
