@@ -21,3 +21,8 @@ node_modules/
 out/
 axyym_chat.json
 .DS_Store
+cloudflared.exe
+tunnel-backend.log
+tunnel-backend.err.log
+backend/uvicorn.log
+backend/uvicorn.err.log
