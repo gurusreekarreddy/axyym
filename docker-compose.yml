@@ -12,7 +12,22 @@ services:
       - ./artifacts:/app/artifacts
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8000/docs"]
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
       interval: 30s
       timeout: 10s
       retries: 3
+
+  axyym-frontend:
+    build:
+      context: .
+      dockerfile: docker/frontend.Dockerfile
+    container_name: axyym-frontend
+    ports:
+      - "3000:3000"
+    environment:
+      - NEXT_PUBLIC_API_URL=http://axyym-backend:8000
+      - NEXT_PUBLIC_WS_URL=ws://axyym-backend:8000
+    depends_on:
+      axyym-backend:
+        condition: service_healthy
+    restart: unless-stopped

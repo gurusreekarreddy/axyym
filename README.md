@@ -77,6 +77,21 @@ Each final report includes:
 - Export `NEXT_PUBLIC_API_URL` and `NEXT_PUBLIC_WS_URL` before `npm run build`
 - Verify `curl http://127.0.0.1:8000/health` returns 200 after backend edits
 
+## Deployment
+
+### Docker Compose (local or server)
+```bash
+cp .env.example .env
+# Add your GEMINI_API_KEY and GROQ_API_KEY to .env
+docker compose up --build
+```
+Backend: `http://localhost:8000` | Frontend: `http://localhost:3000`
+
+### Cloud platforms
+- **Backend:** Render, Railway, Fly.io — connect this repo, set env vars from `.env.example`
+- **Frontend:** Vercel — connect the repo, set `NEXT_PUBLIC_API_URL` and `NEXT_PUBLIC_WS_URL`
+- **Database:** SQLite file persists in `backend/artifacts/axyym.db` (use a mounted volume on cloud)
+
 ## License
 
 MIT
