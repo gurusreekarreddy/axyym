@@ -1696,6 +1696,38 @@ async def report_node(state: Dict[str, Any]) -> Dict[str, Any]:
     if conf_lines:
         exploratory += "\n\nCovariate screening (joint model):\n" + "\n".join(conf_lines)
 
+    # --- Background section: context for the research question ---
+    lit_payload_bg = (lit or {}).get("payload") or {}
+    lit_papers_bg = lit_payload_bg.get("papers") or []
+    if results.get("status") == "skipped":
+        if is_pdf_mode:
+            background_section = (
+                "This report examines an uploaded PDF document in response to the "
+                f"research question: \"{question}\". No tabular dataset was extracted "
+                "from the PDF, so the analysis is a document synthesis audited against "
+                f"external literature ({len(lit_papers_bg)} papers retrieved). "
+                "Findings should be interpreted as exploratory, not confirmatory."
+            )
+        else:
+            background_section = (
+                f"This report addresses the research question: \"{question}\". "
+                "No dataset was provided (text-only mode), so the analysis is a "
+                f"literature synthesis based on {len(lit_papers_bg)} retrieved external "
+                "papers. No confirmatory statistical tests were performed; findings "
+                "are exploratory and should be validated with a CSV dataset."
+            )
+    else:
+        n = results.get("n")
+        n_text = f" on n = {n} observations" if n is not None else ""
+        background_section = (
+            f"This report addresses the research question: \"{question}\". "
+            f"The analysis tested the association between {independent} and {dependent}"
+            f"{n_text}, using OLS regression with BH-FDR adjustment "
+            f"(epistemic tier: {tier}). The report provides a confirmatory estimate of "
+            "the effect, screens for confounders, and audits causal language. A "
+            "reviewer (Critic) agent validated methodology before finalization."
+        )
+
     # Test-to-Verb causal gate: downgrade any causal verb on Tier 1/2 text
     replacements = {
         "causes": "is associated with",
@@ -1897,6 +1929,7 @@ async def report_node(state: Dict[str, Any]) -> Dict[str, Any]:
 
     markdown = (
         f"# {question}\n\n"
+        f"## Background\n\n{background_section}\n\n"
         f"## Confirmatory Findings\n\n{confirmatory}\n\n"
         f"## Exploratory Findings\n\n{exploratory}\n"
         f"{synthesis_section}\n"
@@ -1912,6 +1945,7 @@ async def report_node(state: Dict[str, Any]) -> Dict[str, Any]:
         unresolved_limitations=limitations,
         confirmatory_section=confirmatory,
         exploratory_section=exploratory,
+        background_section=background_section,
     ).model_dump()
     payload["null_result_confirmed"] = bool(null_confirmed)
     # Badge mirrors GET /report logic: failure can never be CONFIRMATORY;

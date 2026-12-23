@@ -101,6 +101,7 @@ class ReportOutput(BaseModel):
     unresolved_limitations: List[str]
     confirmatory_section: str
     exploratory_section: str
+    background_section: str
 
 
 # ---------- Auth ----------

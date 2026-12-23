@@ -358,3 +358,73 @@ a { color: inherit; }
   .pet-wrap { right: 14px; bottom: 92px; }
   .pet-btn, .pet-svg { width: 54px; height: 54px; }
 }
+
+/* ---------- mobile (phones under 768px) ---------- */
+@media (max-width: 768px) {
+  .shell {
+    flex-direction: column;
+    gap: 0;
+    padding: 8px;
+    max-width: 100%;
+    align-items: stretch;
+  }
+  .sidebar {
+    width: 100%;
+    height: auto;
+    position: static;
+    flex-direction: row;
+    gap: 8px;
+    padding: 8px;
+    border-bottom: 1px solid var(--border);
+    height: auto;
+    max-height: 120px;
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+  .sidebar .brand-row {
+    flex: 0 0 auto;
+    flex-shrink: 0;
+    padding: 2px 4px;
+  }
+  .sidebar .brand-name { flex: none; font-size: 13px; }
+  .sidebar .nav-btn {
+    width: auto;
+    min-width: auto;
+    padding: 6px 10px;
+    font-size: 12px;
+    white-space: nowrap;
+    flex: 0 0 auto;
+  }
+  .side-label { display: none; }
+  .history-list { display: none; }
+  .side-bottom { display: none; }
+  .main {
+    padding: 8px;
+    min-height: auto;
+    max-width: 100%;
+    margin: 0;
+  }
+  .run-head { flex-direction: column; gap: 0.5rem; align-items: flex-start; }
+  .run-title { font-size: 15px; }
+  .breadcrumb { flex-wrap: wrap; gap: 0.4rem; font-size: 11px; }
+  .messages { padding: 8px 0; gap: 10px; }
+  .bubble { max-width: 100%; width: 100%; font-size: 13px; }
+  .bubble--user { align-self: flex-end; }
+  .bubble--system { align-self: flex-start; width: 100%; }
+  .input-wrap { position: sticky; bottom: 8px; z-index: 50; }
+  .input-bar {
+    width: 100%;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px;
+    border-radius: 16px;
+  }
+  .input-bar input[type="text"], .input-bar input:not([type]) {
+    width: 100%;
+  }
+  .attach-btn, .send-btn {
+    width: 100%;
+    justify-content: center;
+  }
+  .pet-wrap { display: none; }
+}

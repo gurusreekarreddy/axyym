@@ -958,6 +958,7 @@ async def get_report(run_id: str, current_user: Dict[str, Any] = Depends(get_cur
             "unresolved_limitations": payload.get("unresolved_limitations", []),
             "confirmatory_section": payload.get("confirmatory_section", ""),
             "exploratory_section": payload.get("exploratory_section", ""),
+            "background_section": payload.get("background_section", ""),
             "null_result_confirmed": null_confirmed,
             "registration_tier": registration_tier,
             "epistemic_tier": epistemic_tier,
