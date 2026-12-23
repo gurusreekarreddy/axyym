@@ -1,0 +1,40 @@
+name: Build and Deploy AXYYM Backend
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: |
+          cd backend
+          pip install -r requirements.txt
+
+      - name: Check imports
+        run: |
+          cd backend
+          python -c "import app.main; import app.graph; import app.schemas; import app.models; import app.sandbox; import app.auditor; import app.db; print('All imports OK')"
+
+      - name: Build Docker image
+        run: |
+          docker build -t axyym-backend:latest -f docker/Dockerfile .
+
+      - name: Run Docker smoke test
+        run: |
+          docker run -d --name axyym-test -p 8000:8000 axyym-backend:latest
+          sleep 10
+          curl -f http://localhost:8000/docs || exit 1
+          docker stop axyym-test || true
+          docker rm axyym-test || true

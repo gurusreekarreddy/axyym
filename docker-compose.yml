@@ -1,0 +1,18 @@
+services:
+  axyym-backend:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    container_name: axyym-backend
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    volumes:
+      - ./artifacts:/app/artifacts
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/docs"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
